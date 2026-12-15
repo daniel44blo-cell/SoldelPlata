@@ -9,7 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
@@ -29,10 +28,6 @@ jobs:
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "No se encontró sdkmanager"
-            exit 1
-          fi
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
 
@@ -40,6 +35,26 @@ jobs:
         run: |
           mkdir proyecto
           unzip -o SolDelPlataAndroid_listo_para_compilar.zip -d proyecto
+
+      - name: Corregir versiones Java y Kotlin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("proyecto/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              "    buildFeatures { compose = true }",
+              """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures { compose = true }"""
+          )
+          p.write_text(s)
+          PY
 
       - name: Compilar APK
         working-directory: proyecto
