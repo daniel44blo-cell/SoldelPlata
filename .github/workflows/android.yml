@@ -32,61 +32,17 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Descomprimir proyecto
+      - name: Descomprimir proyecto moderno
         run: |
-          mkdir proyecto
-          unzip -o SolDelPlata_Supabase_conexion_inicial.zip -d proyecto
-
-      - name: Corregir configuración Android y Supabase
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("proyecto/app/build.gradle.kts")
-          s = p.read_text()
-
-          lines = []
-          for line in s.splitlines():
-              if "buildConfigField" not in line:
-                  lines.append(line)
-
-          s = "\n".join(lines) + "\n"
-
-          url = '        buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")'
-          key = '        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")'
-
-          s = s.replace(
-              "        targetSdk = 35",
-              "        targetSdk = 35\n" + url + "\n" + key
-          )
-
-          s = s.replace(
-              "    buildFeatures { compose = true }",
-              "    buildFeatures { compose = true; buildConfig = true }"
-          )
-
-          if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
-              s = s.replace(
-                  "    buildFeatures {",
-                  """    compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-              buildFeatures {"""
-              )
-
-          p.write_text(s)
-          PY
+          unzip -o SolDelPlata_Moderno_v1.1.zip -d proyecto
+          test -f proyecto/soldelplata_work/settings.gradle.kts
 
       - name: Compilar APK
-        working-directory: proyecto
+        working-directory: proyecto/soldelplata_work
         run: gradle --no-daemon assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: SolDelPlata-APK
-          path: proyecto/app/build/outputs/apk/debug/*.apk
+          name: SolDelPlata-APK-Moderna
+          path: proyecto/soldelplata_work/app/build/outputs/apk/debug/*.apk
