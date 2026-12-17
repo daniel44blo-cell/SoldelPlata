@@ -20,7 +20,24 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Preparar Gradle
+            - name: Preparar Gradle Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("proyecto/app/build.gradle.kts")
+          s = p.read_text()
+
+          lines = []
+          for line in s.splitlines():
+              if 'buildConfigField("String", "SUPABASE_URL"' in line:
+                  line = r'    buildConfigField("String", "SUPABASE_URL", "\"https://gtfrasupzbuljaqlncii.supabase.co\"")'
+              elif 'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY"' in line:
+                  line = r'    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\"")'
+              lines.append(line)
+
+          p.write_text("\n".join(lines) + "\n")
+          PY
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
