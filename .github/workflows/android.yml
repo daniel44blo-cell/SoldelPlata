@@ -37,29 +37,33 @@ jobs:
           mkdir proyecto
           unzip -o SolDelPlata_Supabase_conexion_inicial.zip -d proyecto
 
-      - name: Corregir configuración Supabase
+      - name: Corregir configuración Android y Supabase
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
           p = Path("proyecto/app/build.gradle.kts")
           s = p.read_text()
-          lines = []
 
+          lines = []
           for line in s.splitlines():
-              if 'buildConfigField("String", "SUPABASE_URL"' in line:
-                  line = '    buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")'
-              elif 'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY"' in line:
-                  line = '    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")'
-              lines.append(line)
+              if "buildConfigField" not in line:
+                  lines.append(line)
 
           s = "\n".join(lines) + "\n"
 
-          if "buildFeatures { buildConfig = true }" not in s:
-              s = s.replace(
-                  "    buildFeatures { compose = true }",
-                  "    buildFeatures { compose = true; buildConfig = true }"
-              )
+          url = '        buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")'
+          key = '        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")'
+
+          s = s.replace(
+              "        targetSdk = 35",
+              "        targetSdk = 35\n" + url + "\n" + key
+          )
+
+          s = s.replace(
+              "    buildFeatures { compose = true }",
+              "    buildFeatures { compose = true; buildConfig = true }"
+          )
 
           if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
               s = s.replace(
