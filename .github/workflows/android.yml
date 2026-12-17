@@ -37,7 +37,7 @@ jobs:
           unzip -o SolDelPlata_Moderno_v1.1.zip -d proyecto
           test -f proyecto/soldelplata_work/settings.gradle.kts
 
-      - name: Corregir configuración Supabase
+      - name: Corregir configuración
         working-directory: proyecto/soldelplata_work
         run: |
           python3 - <<'PY'
@@ -45,17 +45,22 @@ jobs:
 
           p = Path("app/build.gradle.kts")
           s = p.read_text()
+
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              buildFeatures {
+                  buildConfig = true
+              }""",
+              1
+          )
+
           lines = s.splitlines()
           lines = [line for line in lines if "buildConfigField" not in line]
-
-          for i, line in enumerate(lines):
-              if line.strip() == "android {":
-                  lines[i+1:i+1] = [
-                      "    buildFeatures {",
-                      "        buildConfig = true",
-                      "    }"
-                  ]
-                  break
 
           for i, line in enumerate(lines):
               if line.strip() == "defaultConfig {":
@@ -67,17 +72,6 @@ jobs:
 
           p.write_text("\n".join(lines) + "\n")
           PY
-
-      - name: Ajustar Java a 17
-        working-directory: proyecto/soldelplata_work
-        run: |
-          cat >> app/build.gradle.kts <<'EOF'
-
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-          EOF
 
       - name: Compilar APK
         working-directory: proyecto/soldelplata_work
