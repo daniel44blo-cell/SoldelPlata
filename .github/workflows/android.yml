@@ -37,6 +37,37 @@ jobs:
           unzip -o SolDelPlata_Moderno_v1.1.zip -d proyecto
           test -f proyecto/soldelplata_work/settings.gradle.kts
 
+      - name: Corregir configuración Supabase
+        working-directory: proyecto/soldelplata_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          lines = s.splitlines()
+
+          lines = [
+              line for line in lines
+              if "buildConfigField" not in line
+          ]
+
+          for i, line in enumerate(lines):
+              if line.strip() == "android {":
+                  lines.insert(i + 1, "    buildFeatures {")
+                  lines.insert(i + 2, "        buildConfig = true")
+                  lines.insert(i + 3, "    }")
+                  break
+
+          for i, line in enumerate(lines):
+              if line.strip() == "defaultConfig {":
+                  lines.insert(i + 1, '        buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")')
+                  lines.insert(i + 2, '        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")')
+                  break
+
+          p.write_text("\n".join(lines) + "\n")
+          PY
+
       - name: Compilar APK
         working-directory: proyecto/soldelplata_work
         run: gradle --no-daemon assembleDebug
