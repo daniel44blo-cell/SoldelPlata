@@ -20,24 +20,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-            - name: Preparar Gradle Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("proyecto/app/build.gradle.kts")
-          s = p.read_text()
-
-          lines = []
-          for line in s.splitlines():
-              if 'buildConfigField("String", "SUPABASE_URL"' in line:
-                  line = r'    buildConfigField("String", "SUPABASE_URL", "\"https://gtfrasupzbuljaqlncii.supabase.co\"")'
-              elif 'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY"' in line:
-                  line = r'    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\"")'
-              lines.append(line)
-
-          p.write_text("\n".join(lines) + "\n")
-          PY
+      - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -49,36 +32,48 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Descomprimir proyecto Supabase
+      - name: Descomprimir proyecto
         run: |
           mkdir proyecto
           unzip -o SolDelPlata_Supabase_conexion_inicial.zip -d proyecto
 
-      - name: Preparar Gradle Android
+      - name: Corregir configuración Supabase
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("proyecto/app/build.gradle.kts")
           s = p.read_text()
-          s = s.replace(
-              'buildConfigField("String", "SUPABASE_URL", "\\\\\\"https://gtfrasupzbuljaqlncii.supabase.co\\\\\\"")',
-              'buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")'
-          )
-          s = s.replace(
-              'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\\\\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\\\\\"")',
-              'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")'
-          )
-          s = s.replace(
-              '    buildFeatures { compose = true }',
-              '''    compileOptions {
+          lines = []
+
+          for line in s.splitlines():
+              if 'buildConfigField("String", "SUPABASE_URL"' in line:
+                  line = '    buildConfigField("String", "SUPABASE_URL", "\\"https://gtfrasupzbuljaqlncii.supabase.co\\"")'
+              elif 'buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY"' in line:
+                  line = '    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\"sb_publishable_8OhqVdBJrMKQsBMFiNltgg_CTd0uidw\\"")'
+              lines.append(line)
+
+          s = "\n".join(lines) + "\n"
+
+          if "buildFeatures { buildConfig = true }" not in s:
+              s = s.replace(
+                  "    buildFeatures { compose = true }",
+                  "    buildFeatures { compose = true; buildConfig = true }"
+              )
+
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
+              s = s.replace(
+                  "    buildFeatures {",
+                  """    compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
               kotlinOptions {
                   jvmTarget = "17"
               }
-              buildFeatures { compose = true }'''
-          )
+              buildFeatures {"""
+              )
+
           p.write_text(s)
           PY
 
